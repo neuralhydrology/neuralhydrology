@@ -681,7 +681,7 @@ def missed_peaks(obs: DataArray,
     Returns
     -------
     float
-        Fraction of missed peaks.   
+        Fraction of missed peaks among those with complete windows, or zero if no peak can be evaluated.
     """
     # verify inputs
     _validate_inputs(obs, sim)
@@ -710,6 +710,7 @@ def missed_peaks(obs: DataArray,
 
     # count missed peaks
     missed_events = 0
+    evaluated_events = 0
 
     for idx in peaks_obs_times:
 
@@ -720,11 +721,12 @@ def missed_peaks(obs: DataArray,
                                                                               freq=resolution).size != 2 * window + 1):
             continue
 
+        evaluated_events += 1
         nearby_peak_sim_index = np.where(np.abs(peaks_sim_times - idx) <= window)[0]
         if len(nearby_peak_sim_index) == 0:
             missed_events += 1
 
-    return missed_events / len(peaks_obs_times)
+    return missed_events / evaluated_events if evaluated_events else 0.
 
 
 def mean_absolute_percentage_peak_error(obs: DataArray, sim: DataArray) -> float:
