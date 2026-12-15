@@ -4,7 +4,7 @@ import pytest
 import xarray
 
 from neuralhydrology.evaluation.metrics import (alpha_reliability, calculate_all_metrics, calculate_metrics, crps,
-                                                get_available_metrics, mpiw, nse, picp, pit)
+                                                get_available_metrics, missed_peaks, mpiw, nse, picp, pit)
 
 
 @pytest.mark.parametrize('metric, expected', [(crps, 0.5), (picp, 1.0), (mpiw, 1.8), (alpha_reliability, 2 / 3)])
@@ -140,3 +140,25 @@ def test_alpha_reliability_is_zero_when_all_observations_are_outside_the_ensembl
     expected = xarray.DataArray([expected_pit] * 3, dims=['datetime'])
     xarray.testing.assert_allclose(pit(obs, sim), expected)
     assert alpha_reliability(obs, sim) == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize('gap', [False, True])
+def test_missed_peaks_counts_only_complete_windows(gap):
+    dates = pd.date_range('2020-01-01', periods=120)
+    obs = xarray.DataArray(np.zeros(120), dims=['date'], coords={'date': dates})
+    sim = obs.copy()
+    # Two eligible peaks, of which the second is matched within the window.
+    obs[[40, 80]] = 10
+    sim[81] = 10
+    assert missed_peaks(obs, sim, window=2) == pytest.approx(0.5)
+
+    # An extra peak near a missing timestamp or the boundary cannot be scored.
+    if gap:
+        obs[10] = 10
+        sim[9] = np.nan
+    else:
+        obs[1] = 10
+    assert missed_peaks(obs, sim, window=2) == pytest.approx(0.5)
+
+    obs[[40, 80]] = 0
+    assert missed_peaks(obs, sim, window=2) == 0.0
