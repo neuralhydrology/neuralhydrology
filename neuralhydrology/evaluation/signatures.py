@@ -495,6 +495,10 @@ def _baseflow_index_jit(streamflow: np.ndarray, alpha: float, warmup: int, n_pas
             # switch between forward and backward passes. Next iteration's input is the baseflow generated in this iteration
             baseflow = np.flip(new_baseflow)
 
+        if n_passes % 2 == 1:
+            # the last flip left the series in reversed order. Restore the chronological order.
+            baseflow = np.flip(baseflow)
+
         overall_baseflow[non_nan_run] = baseflow[warmup:-warmup]
         streamflow_sum += np.sum(streamflow_run)
 
@@ -557,7 +561,7 @@ def baseflow_index(da: DataArray,
         else:
             raise ValueError(f'For frequencies other than daily or hourly, n_passes must be specified.')
     if n_passes % 2 != 1:
-        warnings.warn('n_passes should be an even number. The returned baseflow will be reversed.')
+        warnings.warn('n_passes should be an odd number.')
 
     # call jit compiled function to calculate baseflow
     bf_index, baseflow = _baseflow_index_jit(da.values, alpha, warmup, n_passes)
