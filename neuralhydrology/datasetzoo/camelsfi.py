@@ -10,8 +10,8 @@ from neuralhydrology.datasetzoo.basedataset import BaseDataset
 from neuralhydrology.utils.config import Config
 
 class CamelsFI(BaseDataset):
-    """
-    Dataset class for the CAMELS-FI dataset
+    """ Data set class for the CAMELS-FI dataset by [#]_.
+    
     Parameters
     ----------
     cfg : Config
@@ -39,8 +39,12 @@ class CamelsFI(BaseDataset):
     
     References
     ----------
-    Seppä, I., Gonzales Inca, C., Uusikivi, J., and Alho, P.: CAMELS-FI: hydrometeorological time series and landscape properties for 320 catchments in Finland, Earth System Science Data, 18, 4745–4769, https://doi.org/10.5194/essd-18-4745-2026, 2026.
+    .. [#] Seppä, I., Gonzales Inca, C., Uusikivi, J., and Alho, P.: CAMELS-FI:
+        hydrometeorological time series and landscape properties for 320 catchments in Finland,
+        Earth System Science Data, 18, 4745–4769,
+        https://doi.org/10.5194/essd-18-4745-2026, 2026.
     """
+    
     def __init__(self,
                  cfg: Config,
                  is_train: bool,
@@ -66,7 +70,7 @@ class CamelsFI(BaseDataset):
         return load_camels_fi_attributes(self.cfg.data_dir, basins=self.basins)
 
 def load_camels_fi_attributes(data_dir: Path, basins: List[str] = []) -> pd.DataFrame:
-    """Load CAMELS-FI attributes from the dataset
+    """Load CAMELS-FI [#]_ attributes from the dataset.
 
     Parameters
     ----------
@@ -89,7 +93,10 @@ def load_camels_fi_attributes(data_dir: Path, basins: List[str] = []) -> pd.Data
 
     References
     ----------
-    Seppä, I., Gonzales Inca, C., Uusikivi, J., and Alho, P.: CAMELS-FI: hydrometeorological time series and landscape properties for 320 catchments in Finland, Earth System Science Data, 18, 4745–4769, https://doi.org/10.5194/essd-18-4745-2026, 2026.
+    .. [#] Seppä, I., Gonzales Inca, C., Uusikivi, J., and Alho, P.: CAMELS-FI:
+        hydrometeorological time series and landscape properties for 320 catchments in Finland,
+        Earth System Science Data, 18, 4745–4769,
+        https://doi.org/10.5194/essd-18-4745-2026, 2026.
     """
     attributes_path = data_dir 
 
@@ -117,13 +124,14 @@ def load_camels_fi_attributes(data_dir: Path, basins: List[str] = []) -> pd.Data
     return df
 
 def load_camels_fi_timeseries(data_dir: Path, basin: str) -> pd.DataFrame:
-    """Load the time series data for one basin of the CAMELS FI data set.
+    """Load the time series data for one basin of the CAMELS FI data set [#]_.
 
     Parameters
     ----------
     data_dir : Path
         Path to the CAMELS FI directory. This folder must contain a folder called 'timeseries' containing the forcing
-        files for each basin as .csv file. The file names have to start with 'CAMELS_FI_hydromet_timeseries' and contain _{basin_id}_ after that.
+        files for each basin as .csv file.
+        The file names have to start with 'CAMELS_FI_hydromet_timeseries' and contain _{basin_id}_ after that.
     basin : str
         Basin identifier number as string.
 
@@ -134,7 +142,10 @@ def load_camels_fi_timeseries(data_dir: Path, basin: str) -> pd.DataFrame:
     
     References
     ----------
-    Seppä, I., Gonzales Inca, C., Uusikivi, J., and Alho, P.: CAMELS-FI: hydrometeorological time series and landscape properties for 320 catchments in Finland, Earth System Science Data, 18, 4745–4769, https://doi.org/10.5194/essd-18-4745-2026, 2026.
+    .. [#] Seppä, I., Gonzales Inca, C., Uusikivi, J., and Alho, P.: CAMELS-FI:
+        hydrometeorological time series and landscape properties for 320 catchments in Finland,
+        Earth System Science Data, 18, 4745–4769,
+        https://doi.org/10.5194/essd-18-4745-2026, 2026.
     """
     forcing_path = data_dir / 'timeseries'
     if not forcing_path.is_dir():

@@ -14,6 +14,7 @@ nh.datasetzoo
    neuralhydrology.datasetzoo.camelsbr
    neuralhydrology.datasetzoo.camelscl
    neuralhydrology.datasetzoo.camelsde
+   neuralhydrology.datasetzoo.camelsfi
    neuralhydrology.datasetzoo.camelsgb
    neuralhydrology.datasetzoo.camelsind
    neuralhydrology.datasetzoo.camelsus
