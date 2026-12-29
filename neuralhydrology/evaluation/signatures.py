@@ -145,6 +145,13 @@ def _split_list(alist: list, min_length: int = 0) -> list:
     return newlist
 
 
+def _get_end_of_period(da: DataArray, datetime_coord: str) -> datetime:
+    """Return the end of the period covered by `da`, i.e., the last date plus one time step. """
+    dates = da.coords[datetime_coord].values
+    end_of_period = dates[-1] + (dates[-1] - dates[-2]) if len(dates) > 1 else dates[-1]
+    return end_of_period.astype('datetime64[s]').astype(datetime)
+
+
 def high_q_dur(da: DataArray, threshold: float = 9.) -> float:
     """Calculate high-flow duration.
 
@@ -267,7 +274,7 @@ def high_q_freq(da: DataArray, datetime_coord: str = None, threshold: float = 9.
 
     # determine the date of the first January 1st in the data period
     first_date = da.coords[datetime_coord][0].values.astype('datetime64[s]').astype(datetime)
-    last_date = da.coords[datetime_coord][-1].values.astype('datetime64[s]').astype(datetime)
+    last_date = _get_end_of_period(da, datetime_coord)
 
     if first_date == datetime.strptime(f'{first_date.year}-01-01', '%Y-%m-%d'):
         start_date = first_date
@@ -327,7 +334,7 @@ def low_q_freq(da: DataArray, datetime_coord: str = None, threshold: float = 0.2
 
     # determine the date of the first January 1st in the data period
     first_date = da.coords[datetime_coord][0].values.astype('datetime64[s]').astype(datetime)
-    last_date = da.coords[datetime_coord][-1].values.astype('datetime64[s]').astype(datetime)
+    last_date = _get_end_of_period(da, datetime_coord)
 
     if first_date == datetime.strptime(f'{first_date.year}-01-01', '%Y-%m-%d'):
         start_date = first_date
@@ -384,7 +391,7 @@ def hfd_mean(da: DataArray, datetime_coord: str = None) -> float:
 
     # determine the date of the first October 1st in the data period
     first_date = da.coords[datetime_coord][0].values.astype('datetime64[s]').astype(datetime)
-    last_date = da.coords[datetime_coord][-1].values.astype('datetime64[s]').astype(datetime)
+    last_date = _get_end_of_period(da, datetime_coord)
 
     if first_date > datetime.strptime(f'{first_date.year}-10-01', '%Y-%m-%d'):
         start_date = datetime.strptime(f'{first_date.year + 1}-10-01', '%Y-%m-%d')
@@ -683,7 +690,7 @@ def stream_elas(da: DataArray, prcp: DataArray, datetime_coord: str = None) -> f
 
     # determine the date of the first October 1st in the data period
     first_date = da.coords[datetime_coord][0].values.astype('datetime64[s]').astype(datetime)
-    last_date = da.coords[datetime_coord][-1].values.astype('datetime64[s]').astype(datetime)
+    last_date = _get_end_of_period(da, datetime_coord)
 
     if first_date > datetime.strptime(f'{first_date.year}-10-01', '%Y-%m-%d'):
         start_date = datetime.strptime(f'{first_date.year + 1}-10-01', '%Y-%m-%d')
