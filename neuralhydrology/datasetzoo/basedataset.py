@@ -123,6 +123,7 @@ class BaseDataset(Dataset):
         self._per_basin_target_stds = {}
         self._dates = {}
         self.start_and_end_dates = {}
+        self._evaluation_windows = {}
         self.num_samples = 0
         self.period_starts = {}  # needed for restoring date index during evaluation
 
@@ -272,8 +273,6 @@ class BaseDataset(Dataset):
 
             # even if single dates, everything is mapped to lists, so we can iterate over them
             if isinstance(getattr(self.cfg, f'{self.period}_start_date'), list):
-                if self.period != "train":
-                    raise ValueError("Evaluation on split periods currently not supported")
                 start_dates = getattr(self.cfg, f'{self.period}_start_date')
             else:
                 start_dates = [getattr(self.cfg, f'{self.period}_start_date')]
@@ -405,6 +404,13 @@ class BaseDataset(Dataset):
                     date + pd.Timedelta(days=1, seconds=-1) for date in self.start_and_end_dates[basin]["end_dates"]
                 ]
 
+                if not self.is_train:
+                    if len(start_dates) != len(end_dates):
+                        raise ValueError(f"Start and end dates must have the same length for basin {basin}.")
+                    if any(start > end for start, end in zip(start_dates, end_dates)):
+                        raise ValueError(f"Start date must not exceed end date for basin {basin}.")
+                    self._evaluation_windows[basin] = []
+
                 native_frequency = utils.infer_frequency(df.index)
                 if not self.frequencies:
                     self.frequencies = [native_frequency]  # use df's native resolution by default
@@ -438,6 +444,8 @@ class BaseDataset(Dataset):
                     # offsets has the warmup offset needed for each frequency; the overall warmup starts with the
                     # earliest date, i.e., the largest offset across all frequencies.
                     warmup_start_date = min(start_date - offset for offset in offsets)
+                    if not self.is_train:
+                        self._evaluation_windows[basin].append((warmup_start_date, end_date))
                     df_sub = df[warmup_start_date:end_date]
 
                     # make sure the df covers the full date range from warmup_start_date to end_date, filling any gaps
@@ -639,6 +647,20 @@ class BaseDataset(Dataset):
                     raise ValueError('Autoregressive inputs are not supported for datasets with multiple frequencies.')
                 x_d[self.frequencies[0]].update({col: df_resampled[[col]].values
                                                  for col in self.cfg.autoregressive_inputs})
+
+            if not self.is_train and len(self._evaluation_windows[basin]) > 1:
+                # Inference accepts missing inputs. Require a complete sequence within one
+                # interval (including its own warmup), even when the gap contains no NaNs.
+                eligible = np.zeros(len(flag), dtype=bool)
+                for start, end in self._evaluation_windows[basin]:
+                    within = np.ones(len(flag), dtype=bool)
+                    for freq, length in zip(self.frequencies, self.seq_len):
+                        index = pd.DatetimeIndex(dates[freq])
+                        anchors = frequency_maps[freq]
+                        within &= anchors >= index.searchsorted(start) + length - 1
+                        within &= anchors < index.searchsorted(end, side="right")
+                    eligible |= within
+                flag[~eligible] = 0
 
             valid_samples = np.argwhere(flag == 1)
             for f in valid_samples:
